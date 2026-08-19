@@ -1,0 +1,25 @@
+services:
+  palworld-server:
+    image: thijsvanloef/palworld-server-docker:latest
+    container_name: palworld-server
+    restart: unless-stopped
+    ports:
+      - "8211:8211/udp"
+      - "25575:25575/tcp"
+      - "8212:8212/tcp"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Asia/Tokyo
+    env_file:
+      - server.env
+    volumes:
+      - ./data:/palworld/
+      - ./backups:/palworld/backups/
+    # メモリリソースの過度な枯渇を防ぐ制限
+    deploy:
+      resources:
+        limits:
+          memory: 15G
+    # ゲームサーバー停止時に SIGTERM を送信して graceful shutdown を促す
+    stop_grace_period: 30s

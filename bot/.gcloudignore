@@ -1,0 +1,6 @@
+.env
+node_modules/
+*.log
+.git/
+.DS_Store
+register_commands.js

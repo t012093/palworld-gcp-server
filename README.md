@@ -68,8 +68,9 @@ palworld-gcp-server/
    - **OS**: Ubuntu 22.04 LTS (50GB SSD)
    - **ネットワークタグ**: `palworld-node`
 2. **ファイアウォールルールの作成**:
-   - ターゲットタグ: `palworld-node`
-   - プロトコル/ポート: UDP `8211` を許可
+   - **ゲーム通信用**: ターゲットタグ `palworld-node` / プロトコル・ポート UDP `8211` を許可
+   - **安全なSSH接続用 (IAP)**: 送信元IP `35.235.240.0/20` / TCP `22` を許可（外部にポート22を公開せず安全にSSH可能）
+
 
 ---
 
@@ -134,17 +135,44 @@ bash scripts/restore_gcs.sh daily/palworld_save_20260819_120000.tar.gz
 
 ---
 
-## 🚚 ローカルデータの移行（PC → GCP）
+## 🚚 ローカルデータの移行（Windows / Mac → GCP）
 
-1. `%localappdata%\Pal\Saved\SaveGames\0\<ワールドID>` を zip 圧縮。
-2. GCP サーバーの `~/palworld-gcp-server/data/Pal/Saved/SaveGames/0/<ワールドID>` に展開。
-3. 移行診断スクリプトを実行：
+1. **ローカルのセーブデータ場所**:
+   - **Windows (Steam)**: `%localappdata%\Pal\Saved\SaveGames\<SteamID>\<ワールドID>`
+   - **Mac (Mac App Store / Steam)**: `~/Library/Containers/com.pocketpair.palworld.mac/Data/Library/Application Support/Epic/Pal/Saved/SaveGames/0/<ワールドID>`
+2. ワールドフォルダ（`Level.sav` が入っているディレクトリ）を zip または tar 圧縮して VM の `~/palworld-gcp-server/data/Pal/Saved/SaveGames/0/<ワールドID>` に展開。
+3. `GameUserSettings.ini` の `DedicatedServerName` を移行先の `<ワールドID>` に指定。
+4. **設定の反映と上書き防止（重要）**:
+   - `server.env` に `DISABLE_GENERATE_SETTINGS=true` を設定（Docker 起動時の INI 自動上書きを停止）。
+   - ローカル由来の `WorldOption.sav` がある場合、管理者パスワードが空になり自動停止（REST API）が失敗することがあるため、専用サーバーの `PalWorldSettings.ini` に設定を記載した上で反映させます。
+5. サーバーを再起動して反映：
    ```bash
-   python3 scripts/migrate_save.py
+   sudo docker compose restart
    ```
-4. ホストキャラクター（招待マルチ時）の GUID 修正案内を確認後、`docker compose restart` で反映。
+
+---
+
+## ⚙️ サーバー設定・ゲーム難易度の変更手順
+
+`DISABLE_GENERATE_SETTINGS=true` が有効になっているため、いつでも `PalWorldSettings.ini` を直接編集して難易度を変更できます。
+
+1. サーバー設定ファイルを編集：
+   ```bash
+   nano ~/palworld-gcp-server/data/Pal/Saved/Config/LinuxServer/PalWorldSettings.ini
+   ```
+2. 主な調整可能パラメータ例：
+   - `BaseCampWorkerMaxNum=50` : 拠点パル上限数（最大50体）
+   - `PalEggDefaultHatchingTime=0.000000` : 巨大卵の孵化時間（0で即時孵化）
+   - `DeathPenalty=Item` : デスペナルティ（`None` / `Item` / `ItemAndEquipment` / `All`）
+   - `ExpRate=1.5` : 経験値倍率
+   - `PalCaptureRate=1.2` : パル捕獲倍率
+3. サーバーを再起動して反映：
+   ```bash
+   cd ~/palworld-gcp-server && sudo docker compose restart
+   ```
 
 ---
 
 ## 📄 ライセンス
 [MIT License](LICENSE)
+

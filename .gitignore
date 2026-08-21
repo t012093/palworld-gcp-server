@@ -7,9 +7,14 @@ yarn-error.log*
 
 # Environment Variables & Secrets (絶対にコミットしない)
 .env
+*.env
+*.env.*
+!*.env.example
 server.env
 *.key
 *.pem
+*key*.json
+sa-key.json
 service-account-key.json
 discord-secrets.json
 
@@ -18,6 +23,8 @@ data/
 backups/
 save_data.zip
 /swapfile
+test_save/
+gcs_backup/
 
 # Node modules
 node_modules/
